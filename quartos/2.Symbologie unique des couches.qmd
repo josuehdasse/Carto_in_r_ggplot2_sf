@@ -31,10 +31,15 @@ Nous allons travailler sur la carte des préfectures de la RCA.
         #charger la couche
         geom_sf(
           data = sous_prefectures,
+          
+          #Attributs des traits
           linetype="solid", # c("solid", "dashed", "dotted", "dotdash", "longdash", "twodash")
           colour="#000000",#Couleur des traits
-          fill="steelblue",#le remplissage
-          linewidth=0.3#Epaisseur des traits
+          linewidth=0.3,#Epaisseur des traits
+          
+          #atteirbuts de remplissage
+          fill="orange"#le remplissage
+          
           
         )
 )
@@ -50,6 +55,7 @@ library(ggpattern)
 
 (
   ggplot() +
+    
   geom_sf_pattern(data=sous_prefectures,
                   #pattern="stripe",
                   pattern_spacing=0.009,#Esapce entre deux motifs
@@ -90,7 +96,7 @@ couche_reference <- geom_sf(
   data = sous_prefectures,
   linetype="solid", # c("solid", "dashed", "dotted", "dotdash", "longdash", "twodash")
   colour="#000000",#Couleur des traits
-  fill="steelblue",#le remplissage
+  fill="orange",#le remplissage
   linewidth=0.3#Epaisseur des traits
 )
 
@@ -147,7 +153,6 @@ library(ggfx)
 distance <- 2
 angle <- 135
 
-
 (
   carte_effet_ombre_portee <-  ggplot() +
     
@@ -197,7 +202,7 @@ Toujours avec with_shadow() et les paramètres ci-dessous à ajuster selon les b
         with_shadow(
           couche_reference,#appel de la couche de référence
           filter = 'inside',
-          sigma = 2.6450,#Rayon de floutage
+          sigma = 8.6450,#Rayon de floutage
           x_offset = -8,
           y_offset =-8,
           colour=alpha( "#000000", 1),#couleur de l'ombre de portée

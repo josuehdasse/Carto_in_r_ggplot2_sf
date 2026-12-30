@@ -224,7 +224,7 @@ On lit les fichiers shapefile avec st_read()
 
 Ecrire des fichiers shapefiles
 
-st_wirte()
+st_write()
 
 Argument append.
 
@@ -235,6 +235,13 @@ Argument append.
 la fonction `st_crs()` donne les informations sur les projections d'une couche.
 
 Problématique : consulter et reprojecter dans les systèmes de projections convenables pour interagir avec les autres données et opérations spatiales.
+
+
+Prenons les couches que l'on a crée 
+```{r}
+st_crs(premier_sf_cree)
+```
+
 
 ```{r}
 st_crs(sous_prefectures)
@@ -252,6 +259,13 @@ st_crs(sous_prefectures_4267)
 
 On utilise la fonction `st_set_crs()`.
 
+```{r}
+premier_sf_cree <- st_set_crs(premier_sf_cree, 4326)
+st_crs(premier_sf_cree)
+```
+
+
+
 # Charger des points depuis fichier Excel / csv
 
 Fonction : `st_as_sf()`
@@ -265,7 +279,7 @@ couches_alertes_incidents_securite <-  read.csv2("../data/csv/security_incidents
 labels_colonnes <-  unlist(as.vector(couches_alertes_incidents_securite %>% slice(1)))
 
 #on les appliques applique comme étiquettes
-couches_alertes_incidents_securite <- couches_alertes_incidents_securite %>% set_variable_labels(.labels = vecteur)
+couches_alertes_incidents_securite <- couches_alertes_incidents_securite %>% set_variable_labels(.labels = labels_colonnes)
 
 # Supprimes les lignes sales
 couches_alertes_incidents_securite <-  couches_alertes_incidents_securite %>%
@@ -276,7 +290,7 @@ couches_alertes_incidents_securite <-  couches_alertes_incidents_securite %>%
 
 # On concervertit en couche sf
 couches_alertes_incidents_securite_sf <-  st_as_sf(couches_alertes_incidents_securite,
-                                                   coords = c("Latitude", "Longitude"))
+                                                   coords = c("Longitude", "Latitude"))
 
  
 
@@ -286,25 +300,79 @@ couches_alertes_incidents_securite_sf <-  st_as_sf(couches_alertes_incidents_sec
 
 On peut valablement utiliser le package dplyr pour faire des opérations sur les couches vectorielles.
 
+## Filtre
+```{r}
+data_sp_boda <- sous_prefectures %>%
+  filter(admin2Name =="Boda")
+```
+
+
 # Opérations spatiales
 
 ## st_buffer() : tampon
 
+Distance tampon au tous des points. 
+Balayons points situés dans un rayon de 1km (1000 metres ) autours des villages.
+
+```{r}
+tampoms_test <- villes_villages %>%
+    st_buffer(dist = 10)
+
+(
+  ggplot() +
+    geom_sf(data=tampoms_test)
+)
+```
+
+
+
 ## st_area() : surface des polygones
 
+```{r}
+susperficie_sous_prefectures <- sous_prefectures %>%
+                         mutate(
+                           superficie = st_area(sous_prefectures)
+                         )
+```
+
+
 ## `st_centroid()`
+Récuperer les centroides des polygones dans une couche de points.
+
+```{r}
+centroides_sous_prefectures <-  sous_prefectures %>% st_centroid()
+```
 
 ## st_length()
 
-Pour les lignes et multilignes
+Longueur des couches lignes (routes, rivières).
+Pour les lignes et multilignes.
+
+```{r}
+distances_routes <- routes %>%
+          mutate(
+            distance=st_length(routes)
+          )
+```
+
 
 ## st_union()
-
 Supprimes les points contours
+
+```{r}
+union_sousprefectures <-  st_union(sous_prefectures)
+```
+
 
 ## st_combine()
 
 Garde les contours
+
+```{r}
+combine_sousprefectures <-  st_combine(sous_prefectures)
+```
+
+
 
 ## st_simplify et ms_simplify
 

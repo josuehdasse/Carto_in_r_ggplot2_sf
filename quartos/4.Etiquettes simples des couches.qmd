@@ -1,0 +1,355 @@
+---
+title: "4.Etiquettes simples des couches"
+format: html
+---
+
+```{r}
+#| include: false
+source("../R/packages.R")
+
+source("../R/data_carto.R")
+
+```
+
+Reprenons le projet précédent sur les sous-préfectures. IL ne nous restait qu'à mettre les étiquette des couches pour aider le lecteur à identifier correctement les entités.
+
+```{r}
+#Les propriétés de la page
+page_carte <- ggplot() +
+  coord_equal(
+    xlim = c(0, options_pages[["a4"]]$max_taille),#longeur (plus grand)
+    ylim = c(0, options_pages[["a4"]]$min_taille)#Hauteur (plus petite),
+  ) +
+  theme(
+    #Axes
+    axis.title = element_blank(),#Pas de titres
+    axis.text = element_blank(),# on supprime les etiquettes des axes
+    axis.ticks.x = element_blank(),#On supprime les ticks de X
+    axis.ticks.y = element_blank(),#On supprime les ticks de Y
+    #Plot
+    # = element_rect(fill = "blue"),#,
+    plot.margin = margin(t = 0, r = 0, b = 0, l = 0),
+    
+    panel.background = element_rect(
+      fill = "#ffffff", 
+      colour = "#000000", 
+      linewidth = 2, 
+      linejoin = NULL, #"round", "mitre" or "bevel"
+      linetype = "solid" #"solid", "dashed", "dotted", "dotdash", "longdash", "twodash"
+    )
+    
+  )
+
+
+  #la carte principale des sous-prefectures
+  carte_effet_ombre_portee_carte <- carte_effet_ombre_portee + 
+    #fleche Nord
+    annotation_north_arrow(
+      location = "br",
+      width=unit(1,"cm"),
+      height=unit(1,"cm"),
+      pad_x = unit(0.5,"in"),
+      pad_y = unit(0.2, "in"),
+      #which_north = "true",
+      style = north_arrow_orienteering # north_arrow_fancy_orienteering, north_arrow_minimal, north_arrow_nautical : utiliser les versions en fonction pour mieux paramétrer.
+    ) +
+    
+    annotation_scale(#echelle
+      location = "br",
+      width_hint = 0.4,
+      plot_unit = "km", #c("km", "m", "mi", "ft")
+      height=unit(0.3,"cm"),
+      pad_x = unit(2.5, "cm"),
+      pad_y = unit(0.8, "cm"),
+      text_cex = 0.7,
+      text_face = "bold",
+      text_col = "steelblue",
+      line_col = "steelblue",
+      text_family = "serif", #"sans", "serif" ou "mono"
+      
+      tick_height=0.7,#hauteur des ticks
+      
+      style = "ticks") + #c("ticks", "bar")
+    
+      theme(
+        #Axes
+        axis.title = element_blank(),#Pas de titres
+        axis.text = element_blank(),# on supprime les etiquettes des axes
+        axis.ticks.x = element_blank(),#On supprime les ticks de X
+        axis.ticks.y = element_blank(),#On supprime les ticks de Y
+        #Plot
+        # = element_rect(fill = "blue"),#,
+        plot.margin = margin(t = 0, r = 0, b = 0, l = 0),
+        
+        panel.background = element_rect(
+          fill = "#ffffff", 
+          #colour = "steelblue", 
+          linewidth = 2, 
+          linejoin = NULL, #"round", "mitre" or "bevel"
+          linetype = "dashed" #"solid", "dashed", "dotted", "dotdash", "longdash", "twodash"
+        )
+      )
+  
+  
+  
+  ## Carte de zonmee de l'afrique
+  carte_rca_in_africa <-  ggplot() +
+    geom_sf(
+      data = pays_monde %>% filter(continent=="Africa"), #on filtre les données
+      aes(
+        fill= (sov_a3 =="CAF")
+      )
+    ) +
+    scale_fill_discrete(
+      palette = c("#ffffff", "steelblue")
+    ) +
+    
+    theme(
+      # On cache les légendes
+      legend.position = "none",
+      
+      #Axes
+      axis.title = element_blank(),#Pas de titres
+      axis.text = element_blank(),# on supprime les etiquettes des axes
+      axis.ticks.x = element_blank(),#On supprime les ticks de X
+      axis.ticks.y = element_blank(),#On supprime les ticks de Y
+      #Plot
+      # = element_rect(fill = "blue"),#,
+      plot.margin = margin(t = 0, r = 0, b = 0, l = 0),
+      
+      panel.background = element_rect(
+        fill = "#ffffff", 
+        colour = "steelblue", 
+        linewidth = 1.5, 
+        linejoin = NULL, #"round", "mitre" or "bevel"
+        linetype = "solid" #"solid", "dashed", "dotted", "dotdash", "longdash", "twodash"
+      )
+    )
+  
+  
+  
+  
+  #Assemblage parfait de la carte
+  (
+    page_carte +#la page initiale
+      
+      #la nouveelle version de la carte avec les fleches NOrds et echelles
+      annotation_custom(
+        ggplotGrob(carte_effet_ombre_portee_carte), #Important de transformer en ggplotGrob l'objet
+        xmin = -10 , xmax = 297,
+        ymin = -10,ymax = 210
+      ) +
+      #la carte de l'affrique
+      annotation_custom(
+        ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+        xmin = -5 , xmax = 100,
+        ymin = 130,ymax = 210
+      ) +
+      
+      #Annotation en rectangle
+      annotate(
+        geom = "rect",
+        xmin = 90.5, xmax = 250, ymin = 196, ymax = 212,
+        alpha=0.8, fill="steelblue"
+      ) +
+      
+      #La couche de texte
+      annotate("text", x=143.5, y=205, parse=FALSE, label="CARTE DES SOUS-PREFECTURES\n DE LA REPUBLIQUE CENTRAFRICAINE", colour="#ffffff")
+    
+    
+  )
+
+
+```
+
+# Étiquettes simples des couches
+
+On va reprendre la couche des sous-préfectures et lui ajouter 
+```{r}
+#| echo: true
+
+(
+  carte_effet_ombre_portee_carte_etiquette1 <- carte_effet_ombre_portee_carte +
+    
+    #couche de texte
+    geom_sf_text(
+      data = sous_prefectures,
+      aes(
+        label=admin2Name
+      ),
+      size = 4 ,
+      colour="#ffffff",
+      family="Arial",
+      fontface="bold",
+      alpha = 1,
+      check_overlap = TRUE#Masque ceux qui se chevauchet
+    )
+)
+```
+
+Essayons autrement avec ggrel qui ne msque pas mais qui force les étiquettes à se positionner dans les entités ou à l'extérieur avec des liens d'indication.
+
+```{r}
+#| message: false
+#| warning: false
+library(ggrepel)
+
+(
+carte_effet_ombre_portee_carte_etiquette2 <- carte_effet_ombre_portee_carte +
+    
+    #couche de texte
+    geom_text_repel(
+      data = sous_prefectures,
+      aes(
+        label=admin2Name, geometry=geometry
+      ),
+      size = 4 ,
+      colour="#ffffff",
+      family="Arial",
+      fontface="bold",
+       stat = "sf_coordinates",
+      max.overlaps = Inf,
+      box.padding = 0.5,
+      point.padding = 0.3,
+      force = 2,
+      max.time = 2,
+      seed = 123
+    )
+  
+)
+```
+  
+
+
+
+
+
+
+ Si l'on actualise la composition de la carte :
+ 
+```{r}
+  #Assemblage parfait de la carte
+  (
+    page_carte +#la page initiale
+      
+      #la nouveelle version de la carte avec les fleches NOrds et echelles
+      annotation_custom(
+        ggplotGrob(carte_effet_ombre_portee_carte_etiquette1), #Important de transformer en ggplotGrob l'objet
+        xmin = -10 , xmax = 297,
+        ymin = -10,ymax = 210
+      ) +
+      #la carte de l'affrique
+      annotation_custom(
+        ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+        xmin = -5 , xmax = 100,
+        ymin = 130,ymax = 210
+      ) +
+      
+      #Annotation en rectangle
+      annotate(
+        geom = "rect",
+        xmin = 90.5, xmax = 250, ymin = 196, ymax = 212,
+        alpha=0.8, fill="steelblue"
+      ) +
+      
+      #La couche de texte
+      annotate("text", x=143.5, y=205, parse=FALSE, label="CARTE DES SOUS-PREFECTURES\n DE LA REPUBLIQUE CENTRAFRICAINE", colour="#ffffff")
+    
+    
+  )
+```
+ 
+
+
+# Étiquettes avec fond
+on peut produire les étiquettes.
+
+```{r}
+(
+  carte_effet_ombre_portee_carte_etiquette3 <- carte_effet_ombre_portee_carte +
+    
+    #couche de texte
+    geom_sf_label(
+      data = sous_prefectures,
+      aes(
+        label=admin2Name
+      ),
+      alpha=0.8, 
+      fill= "#ffffff", 
+      label.r=unit(0, 'lines'), #Rayon radius
+      text.colour="steelblue", 
+      label.size=2, 
+      label.padding=unit(0.5, 'lines'), 
+      border.colour='#000000',
+      linewidth = 0.3,#Epaisseur
+      text.family="Arial",
+    )
+)
+```
+
+
+# Étiquettes des couches avec effets
+Tout comme les couches polygones, lignes et points, on peut facilement intégrer tous les effets aux couches.
+
+## Tampon sur une couche
+Le tampon peut etre assimilé à un effet de luminaisance externe.
+Prenons la première image d'étiquette que nous avions produit.
+
+```{r}
+
+
+rayon=2#Rayon
+sigma=0#Rayon de floutage ou intensité de flou
+alpha=1 #Opacité
+couleur="white"#la couleur de l'ombre,
+palette=""#la palette de couleurs
+mode_fusion="overlay"#le mode de fusion de l'ombre (défaut sur normal)
+
+couche_etiquette <- geom_sf_text(
+      data = sous_prefectures,
+      aes(
+        label=admin2Name
+      ),
+      size = 4 ,
+      colour="steelblue",
+      family="Arial",
+      fontface="bold",
+      alpha = 1,
+      check_overlap = TRUE#Masque ceux qui se chevauchet
+    )
+
+
+(
+    #la couche de pokygone des sous prefectures
+    carte_effet_ombre_portee_carte +
+    
+    #couche de texte
+    #La couche initiale deja comme reference (Dans la réalité une couche symbologie)
+    as_reference(
+      couche_etiquette,#appel de la couche de référence
+      id="id_couche"#Identifiant de la couche sur laquelle on va opérer l'ajout des effets
+      
+    ) +
+    
+    # Maintenant la couche de l'effet
+    with_blend(
+      with_outer_glow(
+        couche_etiquette,
+        sigma=sigma,
+        colour= couleur,
+        expand = rayon,
+        x_offset=0,
+        y_offset=0,
+        alpha=alpha
+      ),
+      bg_layer = "id_couche",#identifiant de la couce
+      blend_type = mode_fusion,
+      stack = TRUE
+    )
+  
+  
+)
+```
+  
+
+

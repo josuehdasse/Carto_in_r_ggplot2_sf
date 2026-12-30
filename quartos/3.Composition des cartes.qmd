@@ -1,0 +1,596 @@
+---
+title: "3.Composition des cartes"
+format: html
+---
+
+```{r}
+#| include: false
+source("../R/packages.R")
+
+source("../R/data_carto.R")
+
+```
+
+Le cartes professionnels nous demandent très souvent d'associer des éléments diverses pour avoir une carte plus complète. Parmi ces éléments, on peu distinguer entre autres :
+
+- **Les éléments cartes** : objets ggplot2 crées à base des données ;
+
+- **des formes** : rectangles, cercles, etc ;
+
+- **Des images** : svg ou images logo ;
+
+- **Les textes** : textes à créer pour ajouter à une position précise de la carte globale ;
+
+- Une flèche nord : Dans ggplot2, par éléments map ;
+
+- **Une échelle** : lié à un élément map ggplot crée ;
+
+- **Une légende** : avec ses mises en formes ;
+
+- **Un cadre du graphique final** : avec ses propriétés ;
+
+Tout part d'abord de la planche principale (page) de carte que nous voulons utiliser et de son format.
+
+# Définition des propriétés d'une page de carte
+
+Une page de carte a son format : A0, A1, A2, A3, A4, etc. Chacune des formats des cartes a une dimension de sortie en pixels que nous allons utiliser pour positionner les éléments suivant leurs positions.
+
+## Format et dimensions de la carte
+
+Voici la liste des options des pages avec leurs configurations que nous allons utiliser :
+
+```{r}
+options_pages=list(
+  a4=list(
+    min_taille=210,
+    max_taille=297
+  ),
+  a6=list(
+    min_taille=105,
+    max_taille=148
+  ),
+  a5=list(
+    min_taille=148,
+    max_taille=210
+  ),
+  a3=list(
+    min_taille=297,
+    max_taille=420
+  ),
+  a2=list(
+    min_taille=420,
+    max_taille=594
+  ),
+  a1=list(
+    min_taille=594,
+    max_taille=841
+  ),
+  a0=list(
+    min_taille=841,
+    max_taille=1189
+  ),
+  b6=list(
+    min_taille=125,
+    max_taille=176
+  ),
+  b5=list(
+    min_taille=176,
+    max_taille=250
+  ),
+  b4=list(
+    min_taille=250,
+    max_taille=353
+  ),
+  
+  b3=list(
+    min_taille=353,
+    max_taille=500
+  ),
+  
+  b2=list(
+    min_taille=500,
+    max_taille=707
+  ),
+  
+  b1=list(
+    min_taille=707,
+    max_taille=1000
+  ),
+  
+  b0=list(
+    min_taille=1000,
+    max_taille=1414
+  ),
+  
+  legal=list(
+    min_taille=215,
+    max_taille=355
+  ),
+  
+  letter=list(
+    min_taille=215,
+    max_taille=279
+  ),
+  
+  ainsi_a=list(
+    min_taille=215.400,
+    max_taille=279.900
+  ),
+  
+  ainsi_b=list(
+    min_taille=279.400,
+    max_taille=431.800
+  ),
+  
+  ainsi_c=list(
+    min_taille=431.800,
+    max_taille=558.800
+  ),
+  
+  ainsi_d=list(
+    min_taille=558.800,
+    max_taille=863.600
+  ),
+  
+  ainsi_e=list(
+    min_taille=863.600,
+    max_taille=1117.600
+  ),
+  
+  arch_a=list(
+    min_taille=228.600,
+    max_taille=304.800
+  ),
+  
+  arch_b=list(
+    min_taille=304.800,
+    max_taille=457.200
+  ),
+  
+  arch_c=list(
+    min_taille=457.200,
+    max_taille=609.600
+  ),
+  
+  arch_d=list(
+    min_taille=609.600,
+    max_taille=914.400
+  ),
+  
+  arch_e=list(
+    min_taille=914.400,
+    max_taille=1219.200
+  ),
+  
+  arch_e1=list(
+    min_taille=762,
+    max_taille=1066.800
+  ),
+  
+  arch_e2=list(
+    min_taille=660.800,
+    max_taille=965.600
+  ),
+  
+  arch_e3=list(
+    min_taille=686.800,
+    max_taille=991.600
+  ),
+  
+  format_16_9=list(
+    min_taille=91.440,
+    max_taille=162.560
+  ),
+  
+  format_16_10=list(
+    min_taille=67.733,
+    max_taille=103.373
+  ),
+  
+  format_4_3=list(
+    min_taille=65.024,
+    max_taille=86.699
+  )
+  
+)
+
+```
+
+Pour définir les propriétés d'une page (Ici, un A4 en paysage ) de on procède ainsi :
+
+```{r}
+#On avait choisi A4, et donc on fait recours à la liste au dessus pour prendre les informations valables
+(
+  dimensions_page_carte <-  ggplot() +
+  coord_equal(
+    xlim = c(0, options_pages[["a4"]]$max_taille),#longeur (plus grand)
+    ylim = c(0, options_pages[["a4"]]$min_taille)#Hauteur (plus petite),
+  )
+)
+```
+
+## Personnalisation du cadre de la carte
+
+La personnalisation du cadre de la carte fait référence à des éléments qui ne sont pas liées aux données. Dans ggplot, on personnalise ces aspects avec les themes. On va se baser les caractéristiques de la rubrique des éléments de `plot` et de panel à ce niveau.
+
+S'inspirer de vignette("ggplot2-specs") pour les paramétrages
+
+```{r}
+#les propriétés générales de personnalisation du cadre d'une page
+(
+  page_carte <- dimensions_page_carte +
+    theme(
+    #Axes
+    axis.title = element_blank(),#Pas de titres
+    axis.text = element_blank(),# on supprime les etiquettes des axes
+    axis.ticks.x = element_blank(),#On supprime les ticks de X
+    axis.ticks.y = element_blank(),#On supprime les ticks de Y
+    #Plot
+    # = element_rect(fill = "blue"),#,
+    plot.margin = margin(t = 0, r = 0, b = 0, l = 0),
+    
+    panel.background = element_rect(
+      fill = "#ffffff", 
+      colour = "#000000", 
+      linewidth = 2, 
+      linejoin = NULL, #"round", "mitre" or "bevel"
+      linetype = "solid" #"solid", "dashed", "dotted", "dotdash", "longdash", "twodash"
+      )
+    
+  )
+)
+```
+
+# Gestion de l'ajout des éléments de composition de la carte 
+
+## Ajout des éléments carte (ggplot)
+
+Nous allons ajouter nos objets ggplot du projet (crée dans la section précédente) à notre composition.
+
+On va utiliser la fonction `annotation_custum()` pour pouvoir gérer le positionnement comme souhaité.
+
+```{r}
+# Pour les paramètres de notre configuration de la page en A4
+ymax=210
+xmax=297
+
+(
+  ma_carte <- page_carte +
+    annotation_custom(
+      ggplotGrob(carte_effet_ombre_portee), #Important de transformer en ggplotGrob l'objet
+      xmin = 100 , xmax = 297,
+      ymin = 0,ymax = 210
+    )
+)
+```
+
+Vous allez certainement constater que l'objet carte ajouté n'a pas hérité du thème de notre composition. Pour gérer son thème, on va le faire sur l'objet lui même avant de l'ajouter.
+
+```{r}
+(
+  carte_effet_ombre_portee <- carte_effet_ombre_portee + 
+    theme(
+      #Axes
+      axis.title = element_blank(),#Pas de titres
+      axis.text = element_blank(),# on supprime les etiquettes des axes
+      axis.ticks.x = element_blank(),#On supprime les ticks de X
+      axis.ticks.y = element_blank(),#On supprime les ticks de Y
+      #Plot
+      # = element_rect(fill = "blue"),#,
+      plot.margin = margin(t = 0, r = 0, b = 0, l = 0),
+      
+      panel.background = element_rect(
+        fill = "#ffffff", 
+        colour = "steelblue", 
+        linewidth = 2, 
+        linejoin = NULL, #"round", "mitre" or "bevel"
+        linetype = "dashed" #"solid", "dashed", "dotted", "dotdash", "longdash", "twodash"
+      )
+    )
+)
+```
+
+Maintenant, on le rajoute à la carte avec notre code
+
+```{r}
+(
+  ma_carte <- page_carte +
+    annotation_custom(
+      ggplotGrob(carte_effet_ombre_portee), #Important de transformer en ggplotGrob l'objet
+      xmin = 100 , xmax = 297,
+      ymin = 0,ymax = 210
+    )
+)
+```
+
+Ainsi, on note que les éléments des thèmes des objets sont indépendants entre eux lorsqu'on les ajoute à la composition : il faudra les gérer dans les objets en question, avant de les ajouter. Il en sera le même pour la **flèche nord**, **l'échelle** et les **grilles**. C'est ici la grande différence avec ce que fait QGIS par exemple.
+
+Intéressons-nous ici à l'ajout d'un effet de zoom du pays parmi les autres pays du monde.
+
+```{r}
+(
+  carte_rca_in_africa <-  ggplot() +
+    geom_sf(
+      data = pays_monde %>% filter(continent=="Africa"), #on filtre les données
+      aes(
+        fill= (sov_a3 =="CAF")
+      )
+    ) +
+    scale_fill_discrete(
+      palette = c("#ffffff", "steelblue")
+    ) +
+    
+    theme(
+      # On cache les légendes
+      legend.position = "none",
+      
+      #Axes
+      axis.title = element_blank(),#Pas de titres
+      axis.text = element_blank(),# on supprime les etiquettes des axes
+      axis.ticks.x = element_blank(),#On supprime les ticks de X
+      axis.ticks.y = element_blank(),#On supprime les ticks de Y
+      #Plot
+      # = element_rect(fill = "blue"),#,
+      plot.margin = margin(t = 0, r = 0, b = 0, l = 0),
+      
+      panel.background = element_rect(
+        fill = "#ffffff", 
+        colour = "steelblue", 
+        linewidth = 1.5, 
+        linejoin = NULL, #"round", "mitre" or "bevel"
+        linetype = "solid" #"solid", "dashed", "dotted", "dotdash", "longdash", "twodash"
+      )
+    )
+)
+```
+
+Ajoutons maintenant ce nouvel élément à la composition de notre carte :
+
+```{r}
+(
+   ma_carte_combine <-  ma_carte +
+    annotation_custom(
+      ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+      xmin = -5 , xmax = 100,
+      ymin = 130,ymax = 210
+    ) 
+)
+```
+
+## Ajouter  une flèche nord
+
+Reprenons notre exemple avec la carte des sous préfectures que nous avions crée.
+
+On ajoute les flèches aux cartes principales pour respecter l'orientation Exacte.
+
+On utilise la fonction `annotation_north_arrow()` de ggspatial.
+
+```{r}
+library(ggspatial)
+
+(
+  carte_effet_ombre_portee_fleche_N <-  carte_effet_ombre_portee +
+  annotation_north_arrow(
+    location = "br",
+    width=unit(1,"cm"),
+    height=unit(1,"cm"),
+    pad_x = unit(0.5,"in"),
+    pad_y = unit(0.2, "in"),
+    #which_north = "true",
+    style = north_arrow_orienteering # north_arrow_fancy_orienteering, north_arrow_minimal, north_arrow_nautical : utiliser les versions en fonction pour mieux paramétrer.
+  )
+  
+)
+  
+
+```
+
+## Ajouter une échelle à un élément carte de la composition
+
+```{r}
+(
+  carte_effet_ombre_portee_fleche_N_echelle <-  carte_effet_ombre_portee_fleche_N +
+    annotation_scale(#echelle
+      location = "br",
+      width_hint = 0.4,
+      plot_unit = "km", #c("km", "m", "mi", "ft")
+      height=unit(0.3,"cm"),
+      pad_x = unit(2.5, "cm"),
+      pad_y = unit(0.8, "cm"),
+      text_cex = 0.7,
+      text_face = "bold",
+      text_col = "steelblue",
+      line_col = "steelblue",
+      text_family = "serif", #"sans", "serif" ou "mono"
+      
+      tick_height=0.7,#hauteur des ticks
+      
+      style = "ticks") #c("ticks", "bar")
+)
+```
+
+En le remettant dans la composition, on a :
+
+```{r}
+(
+  page_carte +#la page initiale
+    
+    #la nouveelle version de la carte avec les fleches NOrds et echelles
+    annotation_custom(
+      ggplotGrob(carte_effet_ombre_portee_fleche_N_echelle), #Important de transformer en ggplotGrob l'objet
+      xmin = -10 , xmax = 297,
+      ymin = -10,ymax = 210
+    ) +
+    #la carte de l'affrique
+    annotation_custom(
+      ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+      xmin = -5 , xmax = 100,
+      ymin = 130,ymax = 210
+    ) 
+)
+```
+
+## Ajouter du texte
+
+Essayons d'ajouter un titre commun à cette carte avec `annotate()`.
+
+```{r}
+(
+  page_carte +#la page initiale
+    
+    #la nouveelle version de la carte avec les fleches NOrds et echelles
+    annotation_custom(
+      ggplotGrob(carte_effet_ombre_portee_fleche_N_echelle), #Important de transformer en ggplotGrob l'objet
+      xmin = -10 , xmax = 297,
+      ymin = -10,ymax = 210
+    ) +
+    #la carte de l'affrique
+    annotation_custom(
+      ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+      xmin = -5 , xmax = 100,
+      ymin = 130,ymax = 210
+    ) +
+  
+    #La couche de texte
+    annotate("text", x=143.5, y=205, parse=FALSE, label="TITRE DE MA CARTE ICI")
+)
+```
+
+## Ajouter une ligne simple
+
+```{r}
+(
+  page_carte +#la page initiale
+    
+    #la nouveelle version de la carte avec les fleches NOrds et echelles
+    annotation_custom(
+      ggplotGrob(carte_effet_ombre_portee_fleche_N_echelle), #Important de transformer en ggplotGrob l'objet
+      xmin = -10 , xmax = 297,
+      ymin = -10,ymax = 210
+    ) +
+    #la carte de l'affrique
+    annotation_custom(
+      ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+      xmin = -5 , xmax = 100,
+      ymin = 130,ymax = 210
+    ) +
+    
+    #La couche de texte
+    annotate("text", x=143.5, y=205, parse=FALSE, label="TITRE DE MA CARTE ICI")+
+  
+    #La ligne simple
+    annotate("segment", x=47.5, y=170, xend=143.5,  yend=100, colour="red", linewidth = 1.5) 
+)
+```
+
+## Ajouter une forme orientée 
+
+On peut ajouter une forme orientée
+
+```{r}
+(
+  page_carte +#la page initiale
+    
+    #la nouveelle version de la carte avec les fleches NOrds et echelles
+    annotation_custom(
+      ggplotGrob(carte_effet_ombre_portee_fleche_N_echelle), #Important de transformer en ggplotGrob l'objet
+      xmin = -10 , xmax = 297,
+      ymin = -10,ymax = 210
+    ) +
+    #la carte de l'affrique
+    annotation_custom(
+      ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+      xmin = -5 , xmax = 100,
+      ymin = 130,ymax = 210
+    ) +
+    
+    #La couche de texte
+    annotate("text", x=143.5, y=205, parse=FALSE, label="TITRE DE MA CARTE ICI")+
+    
+    #La ligne simple
+    annotate("segment", x=47.5, y=170, xend=143.5,  yend=100, colour="red", linewidth = 1.5, arrow=arrow()) 
+)
+```
+
+## Ajouter une forme rectangulaire 
+
+```{r}
+(
+  page_carte +#la page initiale
+    
+    #la nouveelle version de la carte avec les fleches NOrds et echelles
+    annotation_custom(
+      ggplotGrob(carte_effet_ombre_portee_fleche_N_echelle), #Important de transformer en ggplotGrob l'objet
+      xmin = -10 , xmax = 297,
+      ymin = -10,ymax = 210
+    ) +
+    #la carte de l'affrique
+    annotation_custom(
+      ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+      xmin = -5 , xmax = 100,
+      ymin = 130,ymax = 210
+    ) +
+    
+    #Annotation en rectangle
+    annotate(
+      geom = "rect",
+      xmin = 90.5, xmax = 250, ymin = 196, ymax = 212,
+      alpha=0.8, fill="steelblue"
+    ) +
+  
+    #La couche de texte
+    annotate("text", x=143.5, y=205, parse=FALSE, label="CARTE DES SOUS-PREFECTURES\n DE LA REPUBLIQUE CENTRAFRICAINE", colour="#ffffff")
+    
+   
+)
+```
+
+Ajouter une image
+
+```{r}
+library(ggplot2)
+library(png)
+library(grid)
+
+
+image_logo <- readPNG("../www/logo_osc.png")
+grob_img <- rasterGrob(image_logo,  interpolate = TRUE, )
+
+(
+  page_carte +#la page initiale
+    
+    #la nouveelle version de la carte avec les fleches NOrds et echelles
+    annotation_custom(
+      ggplotGrob(carte_effet_ombre_portee_fleche_N_echelle), #Important de transformer en ggplotGrob l'objet
+      xmin = -10 , xmax = 297,
+      ymin = -10,ymax = 210
+    ) +
+    #la carte de l'affrique
+    annotation_custom(
+      ggplotGrob(carte_rca_in_africa), #Important de transformer en ggplotGrob l'objet
+      xmin = -5 , xmax = 100,
+      ymin = 130,ymax = 210
+    ) +
+    
+    #Annotation en rectangle
+    annotate(
+      geom = "rect",
+      xmin = 90.5, xmax = 250, ymin = 196, ymax = 212,
+      alpha=0.8, fill="steelblue"
+    ) +
+    
+    #La couche de texte
+    annotate("text", x=143.5, y=205, parse=FALSE, label="CARTE DES SOUS-PREFECTURES\n DE LA REPUBLIQUE CENTRAFRICAINE", colour="#ffffff") +
+    
+    #Annotation d'image
+    annotation_custom(
+      grob = grob_img,
+      xmin = 240,xmax = 290,
+      ymin = 120, ymax = 160
+    )
+  
+  
+)
+
+
+```

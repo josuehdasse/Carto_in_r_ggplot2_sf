@@ -1,0 +1,332 @@
+---
+title: "2.Symbologie unique des couches"
+format: html
+---
+
+```{r}
+#| include: false
+source("../R/packages.R")
+
+source("../R/data_carto.R")
+
+```
+
+# Paramètres
+
+## Polygones
+
+Les paramètres de remplissage des couches se diffèrent selon le type de remplissage : on distingue le remplissage continu (uniforme) et le remplissage par motifs.
+
+### Type de remplissage continu
+
+Nous allons travailler sur la carte des préfectures de la RCA.
+
+`vignette("ggplot2-specs")` pour les spécification des attributs esthétiques.
+
+```{r}
+#| echo: true
+
+(
+  carte_remplissage_continu <-  ggplot() +
+        #charger la couche
+        geom_sf(
+          data = sous_prefectures,
+          linetype="solid", # c("solid", "dashed", "dotted", "dotdash", "longdash", "twodash")
+          colour="#000000",#Couleur des traits
+          fill="steelblue",#le remplissage
+          linewidth=0.3#Epaisseur des traits
+          
+        )
+)
+
+```
+
+#### Remplissage en motifs
+
+Dans ggplot, on gère les motifs de avec le package `ggpatern`.
+
+```{r}
+library(ggpattern)
+
+(
+  ggplot() +
+  geom_sf_pattern(data=sous_prefectures,
+                  #pattern="stripe",
+                  pattern_spacing=0.009,#Esapce entre deux motifs
+                  pattern_density=0.1,#Densité
+                  pattern_angle=45 , #Angle du motif,
+                  pattern_size=0.5,#taille du motif
+                  pattern_colour="#4682B445",#la couleur de bordure du patterne
+                  pattern_linetype="solid",##le type de ligne du pattern
+                  
+                  #pour le pattern gradient
+                  pattern_frequency=5,
+                  pattern_fill2="green",
+                  pattern_orientation="horizontal",
+                  
+                  #pour le pattern
+                  pattern_type="squish",#Tile (repété), fit (ajusté), squish (déformé), expand (avec dégradé)
+                  #pattern_filename="./www/image.jpg",
+                  pattern_scale=1
+  )
+)
+
+
+
+
+```
+
+# Gestion des effets d'une couche
+
+On peut gérer les effets d'une couche avec le package ggfx.
+
+les différents types d'effets que nous pouvons gérer sur une couche sont :
+
+Chaque couche d'effet vient avec un mode de fusion avec la couche de reference.
+
+```{r}
+#On definit la couche de reference à laquelle on va appliquer les effets ici
+couche_reference <- geom_sf(
+  data = sous_prefectures,
+  linetype="solid", # c("solid", "dashed", "dotted", "dotdash", "longdash", "twodash")
+  colour="#000000",#Couleur des traits
+  fill="steelblue",#le remplissage
+  linewidth=0.3#Epaisseur des traits
+)
+
+```
+
+Les options possibles des modes de fusion des couches d'effets que nous pouvons prendre en compte :
+
+```{r}
+liste_mode_fusion = list(
+  #Standards
+  "Normal"="over",
+  "Produit"="multiply",
+  "Ecran"="screen",
+  "Superposition"="overlay",
+  "Assombrir"="darken",
+  "Eclaircir"="lighten",
+  "Densité de couleur -"="color_dodge",
+  "Densité de couleur +"="color_burn",
+  "Lumière crue"="hard_light",
+  "Lumière tamisée"="soft_light",
+  "Différence"="difference",
+  "Exclusion"="exclusion",
+  
+  #basés sur le HSL
+  "Teinte"="hue",
+  "Saturation"="saturation",
+  "Couleur"="color",
+  "luminosité"="luminosity",
+  
+  #modes avancées (moins courants)
+  "Au dessus"="atop",
+  "Destination dans"="dest_in",
+  "Destination hors"="dest_out",
+  "Effacer"="clear",
+  "Source"="source",
+  "Dans"="in",
+  "Hors"="out",
+  "Ou exclusif"="xor",
+  "Addition"="add",
+  "Saturer"="saturate"
+  
+)
+```
+
+## Effet des ombres de portée
+
+On ajoute les effets d'ombre de portée avec `with_blend()` et `with_shadow()`.
+
+Partant de la couche initiale à remplissage continue, on obtient ceci :
+
+```{r}
+library(ggfx)
+
+distance <- 2
+angle <- 135
+
+
+(
+  carte_effet_ombre_portee <-  ggplot() +
+    
+    #La couche initiale deja comme reference (Dans la réalité une couche symbologie)
+    as_reference(
+      couche_reference,#appel de la couche de référence
+      id="id_couche"#Identifiant de la couche sur laquelle on va opérer l'ajout des effets
+      
+    ) +
+    
+    # Maintenant la couche de l'effet
+    with_blend(
+      with_shadow(
+        couche_reference,#appel de la couche de référence
+        sigma = 2.6450,#Rayon de floutage
+        x_offset = distance*cos(angle*pi/180),
+        y_offset =distance*cos(angle*pi/180),
+        colour=alpha( "#000000", 1),#couleur de l'ombre de portée
+      ),
+      bg_layer = "id_couche",#identifiant de la couce
+      blend_type = liste_mode_fusion[["Normal"]],
+      stack = TRUE
+    )
+    
+    
+)
+```
+
+## Effet d'ombre exterieures des couches
+
+Toujours avec with_shadow() et les paramètres ci-dessous à ajuster selon les besoins.
+
+```{r}
+
+  (
+    ggplot() +
+      
+      #La couche initiale deja comme reference (Dans la réalité une couche symbologie)
+      as_reference(
+        couche_reference,#appel de la couche de référence
+        id="id_couche"#Identifiant de la couche sur laquelle on va opérer l'ajout des effets
+        
+      ) +
+      
+    # Maintenant la couche de l'effet
+      with_blend(
+        with_shadow(
+          couche_reference,#appel de la couche de référence
+          filter = 'inside',
+          sigma = 2.6450,#Rayon de floutage
+          x_offset = -8,
+          y_offset =-8,
+          colour=alpha( "#000000", 1),#couleur de l'ombre de portée
+        ),
+        bg_layer = "id_couche",#identifiant de la couce
+        blend_type = liste_mode_fusion[["Normal"]],
+        stack = TRUE
+      )
+    
+    
+  )
+
+```
+
+Ombres intérieurs
+
+with_inner_glow()
+
+```{r}
+#Les propriétés à ajuster selon les besoins 
+rayon=10#Rayon
+sigma=2.6450#Rayon de floutage ou intensité de flou
+alpha=0.5 #Opacité
+couleur="#000000"#la couleur de l'ombre,
+palette=""#la palette de couleurs
+
+(
+  ggplot() +
+    
+    #La couche initiale deja comme reference (Dans la réalité une couche symbologie)
+    as_reference(
+      couche_reference,#appel de la couche de référence
+      id="id_couche"#Identifiant de la couche sur laquelle on va opérer l'ajout des effets
+      
+    ) +
+    
+    # Maintenant la couche de l'effet
+    with_blend(
+      with_inner_glow(
+        couche_reference,
+        sigma=sigma,
+        colour= couleur,
+        expand = rayon ,
+        x_offset=0,
+        y_offset=0,
+        alpha=alpha 
+      ),
+      bg_layer = "id_couche",#identifiant de la couce
+      blend_type = liste_mode_fusion[["Normal"]],
+      stack = TRUE
+    )
+  
+  
+)
+```
+
+## Effet de Luminescence externe
+
+with_outer_glow()
+
+```{r}
+rayon=5#Rayon
+sigma=2.6450#Rayon de floutage ou intensité de flou
+alpha=0.5 #Opacité
+couleur="cyan"#la couleur de l'ombre,
+palette=""#la palette de couleurs
+mode_fusion="overlay"#le mode de fusion de l'ombre (défaut sur normal)
+
+(
+  ggplot() +
+    
+    #La couche initiale deja comme reference (Dans la réalité une couche symbologie)
+    as_reference(
+      couche_reference,#appel de la couche de référence
+      id="id_couche"#Identifiant de la couche sur laquelle on va opérer l'ajout des effets
+      
+    ) +
+    
+    # Maintenant la couche de l'effet
+    with_blend(
+      with_outer_glow(
+        couche_reference,
+        sigma=sigma,
+        colour= couleur,
+        expand = rayon,
+        x_offset=0,
+        y_offset=0,
+        alpha=alpha
+      ),
+      bg_layer = "id_couche",#identifiant de la couce
+      blend_type = mode_fusion,
+      stack = TRUE
+    )
+  
+  
+)
+```
+
+## Effet flou
+
+```{r}
+# Un seul paramètre,
+sigma=10#sigma correspond à l’écart-type du flou gaussien, exprimé en pixels par défaut
+
+(
+  ggplot() +
+    
+    #La couche initiale deja comme reference (Dans la réalité une couche symbologie)
+    as_reference(
+      couche_reference,#appel de la couche de référence
+      id="id_couche"#Identifiant de la couche sur laquelle on va opérer l'ajout des effets
+      
+    ) +
+    
+    # Maintenant la couche de l'effet
+    with_blend(
+      with_blur(
+        couche_reference,
+        sigma=sigma
+      ),
+      bg_layer = "id_couche",#identifiant de la couce
+      blend_type = mode_fusion,
+      stack = TRUE #stack = TRUE superpose la couche originale nette au flou.
+    )
+  
+  
+)
+```
+
+## Superposition d'effets
+
+Il est tout à fait possible de créer des effets

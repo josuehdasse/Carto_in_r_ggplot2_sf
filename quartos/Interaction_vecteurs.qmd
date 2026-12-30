@@ -1,0 +1,63 @@
+---
+title: "Interaction entre vecteurs"
+format: html
+---
+
+```{r}
+#| include: false
+#chargememnt des packages et objets
+source("../R/packages.R")
+
+source("../R/data_carto.R")
+
+```
+
+
+
+# Relations topologiques
+
+## st_intersects()
+
+### Points et polygones
+
+Comptons le nombre d'incidents sécuritaires enregistrés par pays en 2026.
+
+```{r}
+couches_alertes_incidents_securite_sf <-  couches_alertes_incidents_securite_sf %>%
+                                          st_set_crs(4326)
+
+
+pays_monde2 <-  pays_monde %>%
+               rowwise() %>%
+               mutate(
+                 nbre_pts = lengths(
+                   st_intersects(geometry, couches_alertes_incidents_securite_sf)
+                 )
+               ) %>%
+                ungroup()
+
+                           
+```
+ Et si nous representons.
+ 
+```{r}
+(
+  ggplot() +
+    geom_sf(
+      data = pays_monde2,
+      aes(
+        fill=nbre_pts
+      )
+    ) +
+    scale_fill_viridis() +
+    theme(legend.position = "none")
+)
+```
+ 
+ # Découpage des cartes
+ 
+ ## Polygone (source)  et polygone (cible)
+ 
+ 
+
+###

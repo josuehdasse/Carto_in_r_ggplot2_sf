@@ -1,0 +1,311 @@
+---
+title: "Introduction au package sf"
+format: html
+---
+
+```{r}
+#| include: false
+#chargememnt des packages et objets
+source("../R/packages.R")
+
+source("../R/data_carto.R")
+
+```
+
+# Structure des objets sf
+
+Considerons les Sous-prefectures de la RCA (sous_prefectures).
+
+```{r}
+#| echo: true
+  class(sous_prefectures)
+```
+
+On distingue :
+
+- la partie simple du data.frame (sfc) que nous pouvons manipuler très trivialement avec le package `tidyverse` et ;
+
+- la partie `geometry` (sfg) qui contient les informations sur les caractéristiques spatiales de la couche. Elle decrit facilement à l'aide de la fonction `st_geometry` (conseillé) et `st_coordinates`.
+
+On obtient la description des elements spatiales de la couche comme suit :
+
+```{r}
+#| echo: true
+st_geometry(sous_prefectures)
+```
+
+On peut représenter un élément directement avec la fonction plot.
+
+```{r}
+#| echo: true
+#| # On affiche le premier element uniquement
+plot(st_geometry(sous_prefectures)[[1]])
+```
+
+# La partie sfg (pour un elment)
+
+Le package `sf` utilise la classe `sfg` pour représenter les formes geométries des éléments individuels des couches chargés.
+
+Les différents types de classes d'objets sfg : POINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON.
+
+## POINT
+
+Représente des elements simples de géométrie qui se présentent sous la forme d'un vecteur à deux valeurs numériques . On crée un point avec la fonction `st_point()`.
+
+```{r}
+# Création d'un point
+premier_point <-  st_point(c(2,1))
+
+class(premier_point)
+```
+
+## LINESTRING
+
+Elles réprésentent par une séquence de points.
+
+```{r}
+(
+  data_ligne_1 <-  rbind(
+    c(2,1), #point 1
+    c(3,4), #point 2
+    c(3,5), # Point 3
+    c(1,5) #Point 4
+  )
+)
+```
+
+On a une matrice au final que l'on tranforme en forme geometrique avec la fonction `st_linestring()`.
+
+```{r}
+ligne_1 <-  st_linestring(data_ligne_1)
+class(ligne_1)
+```
+
+Si l'ont veut représenter la forme que l'on a obtenu.
+
+```{r}
+plot(ligne_1)
+```
+
+## POLYGON
+
+Ce sont des lINESTRING fermés.
+
+```{r}
+# structure est presque similaire à celui des LINESTRING, sauf que c'est fermé et transformé en liste
+(
+  data_polygone_1 <-rbind(
+      c(2,1), #point 1 (depart)
+      c(3,4), #point 2
+      c(3,5), # Point 3
+      c(1,5), #Point 4
+      c(2,1) #point 1 (ferméture)
+      ) 
+)
+```
+
+On construit le polygone ici avec la fonction `st_polygon()`. Si l'on questionne la classe :
+
+```{r}
+polygone_1 <-  st_polygon(
+  list(# On liste maintenant les données des elements individuels des polygones ici
+    data_polygone_1
+    )
+)
+class(polygone_1)
+```
+
+La représentation :
+
+```{r}
+plot(polygone_1)
+```
+
+Essayons de creer un second polygone :
+
+```{r}
+( 
+  data_polygone_2 <-  rbind(
+    c(1,1),#Depart
+    c(1,2),
+    c(2,2),
+    c(1,1)#fermeture(au point du depart)
+  )
+  )
+```
+
+Creons notre premier polygone à deux elements :
+
+```{r}
+(
+  couche_polygone_deux_elements <-  st_polygon(
+    list(# on enchaine les données des polygones individuels
+      data_polygone_1,
+      data_polygone_2
+    )
+  )
+)
+```
+
+On le représente :
+
+```{r}
+plot(couche_polygone_deux_elements)
+```
+
+On peut créer ainsi les MULTIPOLYGON à la seule différence que les éléments sont fournis sous formes de liste de matrices .
+
+```{r}
+(
+  multipolygon_1 <- st_multipolygon(
+    list(
+      list(data_polygone_1),
+      list(data_polygone_2)
+    )
+  )
+)
+```
+
+La représentation :
+
+```{r}
+plot(multipolygon_1)
+```
+
+# La partie sfc (colonne geometry)
+
+En Anglais : simple features geometry list-column.
+
+```{r}
+#creation du sfc
+
+mon_sfc <-  st_sfc(
+  list(
+    premier_point,#Le premier sfg que l'on a cree (element 1)
+    ligne_1, #(element2)
+    polygone_1,#(element3)
+    multipolygon_1#(element 4)
+  )
+  )
+  
+  #Comme on a 4 elements, on va devoir une table de 4 lignes pour chacune des sfg (elements)
+  mes_donnees <-  data.frame(
+    #colonne 1 des atttributs,
+    name=c("Nom 1", "Nom 2", "Nom 3", "Nom 4")
+  )
+  
+  
+  # On ajoute la partie geometrie de la couche (sfg)
+  mes_donnees$geometry <-  mon_sfc
+
+
+
+```
+
+La classe :
+
+```{r}
+class(mes_donnees)
+```
+
+Pour qu'il soit reconnu comme un objet de `sf` dans R, on utilise la fonction `st_as_sf()` :
+
+```{r}
+(
+premier_sf_cree <-  st_as_sf(mes_donnees)
+)
+```
+
+# Lecture et écriture des fichiers vectorielles
+
+## Lecture des fichiers shapefiles
+
+On lit les fichiers shapefile avec st_read()
+
+Ecrire des fichiers shapefiles
+
+st_wirte()
+
+Argument append.
+
+# Projections
+
+## Quand la couche a une projection
+
+la fonction `st_crs()` donne les informations sur les projections d'une couche.
+
+Problématique : consulter et reprojecter dans les systèmes de projections convenables pour interagir avec les autres données et opérations spatiales.
+
+```{r}
+st_crs(sous_prefectures)
+```
+
+On peut reprojeter avec `st_transform()` :
+
+```{r}
+# Reprojeter en  4267
+sous_prefectures_4267 <-  st_transform(sous_prefectures, 4267)
+st_crs(sous_prefectures_4267)
+```
+
+## Quand la couche n'a pas de projection
+
+On utilise la fonction `st_set_crs()`.
+
+# Charger des points depuis fichier Excel / csv
+
+Fonction : `st_as_sf()`
+
+```{r}
+library(labelled)
+
+couches_alertes_incidents_securite <-  read.csv2("../data/csv/security_incidents_2026.csv", sep = ",", dec = ".")
+
+#on recupère les données de la premie ligne pour en faire les étiquettes
+labels_colonnes <-  unlist(as.vector(couches_alertes_incidents_securite %>% slice(1)))
+
+#on les appliques applique comme étiquettes
+couches_alertes_incidents_securite <- couches_alertes_incidents_securite %>% set_variable_labels(.labels = vecteur)
+
+# Supprimes les lignes sales
+couches_alertes_incidents_securite <-  couches_alertes_incidents_securite %>%
+  slice(-1) %>%
+  filter( Latitude != "", Longitude !="") %>%
+  mutate(across(c(Year, Latitude, Longitude, Incident.ID, Month,Day, UN:Gender.Unknown ), as.numeric))
+
+
+# On concervertit en couche sf
+couches_alertes_incidents_securite_sf <-  st_as_sf(couches_alertes_incidents_securite,
+                                                   coords = c("Latitude", "Longitude"))
+
+ 
+
+```
+
+# Operations avec dplyr
+
+On peut valablement utiliser le package dplyr pour faire des opérations sur les couches vectorielles.
+
+# Opérations spatiales
+
+## st_buffer() : tampon
+
+## st_area() : surface des polygones
+
+## `st_centroid()`
+
+## st_length()
+
+Pour les lignes et multilignes
+
+## st_union()
+
+Supprimes les points contours
+
+## st_combine()
+
+Garde les contours
+
+## st_simplify et ms_simplify
+
+st_simplify(couche, dTolerance=1000)

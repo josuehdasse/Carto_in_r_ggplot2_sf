@@ -1,6 +1,11 @@
 ---
 title: "4.Etiquettes simples des couches"
-format: html
+format: 
+  html:
+    fig-width: 16
+    fig-height: 9
+    fig-format: png
+    fig-align: center
 ---
 
 ```{r}
@@ -10,6 +15,128 @@ source("../R/packages.R")
 source("../R/data_carto.R")
 
 ```
+
+# Étiquettes simples des couches
+
+Importons notre carte des sous-prefectures :
+
+```{r}
+library(ggfx)
+
+
+couche_reference_Sp <- geom_sf(
+      data = sous_prefectures,
+      fill="orange",
+      alpha=0.6,
+      linewidth=0.8
+    )
+
+ #Propriétés de la couche des effets d'ombre de portee
+distance <- 2
+angle <- 135
+sigma =2.6450
+
+(
+  carte_sous_prefectures <- ggplot() +
+    
+    #Debut couche des elements vectoriels
+    couche_reference_Sp+
+  
+    #1. Definition de la couche de référence
+    as_reference(
+      couche_reference_Sp,#couche de reference
+      id="couche_sous_prefectures"
+    ) +#Fin couche reference
+  
+    #2. Ajout de la couche d'ombre de portee (avec mode de fusion)
+    with_blend(#Debut fusion
+      #couche effet
+      with_shadow(
+        couche_reference_Sp,#appel de la couche de référence
+        sigma =sigma ,#Rayon de floutage
+        x_offset = distance*cos(angle*pi/180),
+        y_offset =distance*cos(angle*pi/180),
+        colour=alpha( "#000000", 1),#couleur de l'ombre de portée
+      ),#fincouche effet
+      bg_layer = "couche_sous_prefectures",
+      blend_type = liste_mode_fusion[["Produit"]],
+      stack="TRUE"
+    )#fin fusion
+  
+  
+    #Fin de la couche des effets d'ombres 
+    
+
+)
+
+```
+
+Ajout des étiquettes simples :
+
+```{r}
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-align: center
+#| fig-dpi: 300
+#| fig-format: png
+#| fig-height: 9
+#| fig-width: 16
+(
+  carte_sous_prefectures_avec_etiquettes1 <- carte_sous_prefectures + #notre carte
+  
+    #couche d'étiquettes
+    geom_sf_text(
+      data = st_centroid(sous_prefectures),
+      aes(
+        label = admin2Name,
+      ),
+      colour="#ffffff",
+      family = "Arial",
+      fontface = "bold",
+      alpha = 0.8,
+      size=5,
+      check_overlap = TRUE#Masque ceux qui se chevauchet
+    )
+
+)
+```
+
+On peut procéder autrement aussi ainsi avec ggrepel.
+
+```{r}
+#| message: false
+#| warning: false
+library(ggrepel)
+
+(
+  carte_sous_prefectures_avec_etiquettes1 <-  carte_sous_prefectures +#carte
+    
+    #couche des etiquettes
+    geom_text_repel(
+      data = st_centroid(sous_prefectures),
+      aes(
+        label=admin2Name, geometry=geometry
+      ),
+      size = 4 ,
+      colour="#ffffff",
+      family="Arial",
+      fontface="bold",
+       stat = "sf_coordinates",
+      max.overlaps = Inf,
+      box.padding = 0.5,
+      point.padding = 0.3,
+      force = 2,
+      max.time = 2,
+      seed = 123
+    )
+)
+
+
+```
+
+
+### CAS TP : 
 
 Reprenons le projet précédent sur les sous-préfectures. IL ne nous restait qu'à mettre les étiquette des couches pour aider le lecteur à identifier correctement les entités.
 
@@ -162,7 +289,7 @@ page_carte <- ggplot() +
 
 ```
 
-# Étiquettes simples des couches
+
 
 On va reprendre la couche des sous-préfectures et lui ajouter 
 ```{r}
@@ -264,28 +391,32 @@ carte_effet_ombre_portee_carte_etiquette2 <- carte_effet_ombre_portee_carte +
 # Étiquettes avec fond
 on peut produire les étiquettes.
 
+Pour notre carte de base :
 ```{r}
-(
-  carte_effet_ombre_portee_carte_etiquette3 <- carte_effet_ombre_portee_carte +
-    
-    #couche de texte
-    geom_sf_label(
-      data = sous_prefectures,
-      aes(
-        label=admin2Name
-      ),
-      alpha=0.8, 
-      fill= "#ffffff", 
-      label.r=unit(0, 'lines'), #Rayon radius
-      text.colour="steelblue", 
-      label.size=2, 
-      label.padding=unit(0.5, 'lines'), 
-      border.colour='#000000',
-      linewidth = 0.3,#Epaisseur
-      text.family="Arial",
-    )
-)
+#| message: false
+#| warning: false
+  (
+    carte_sous_prefectures_avec_etiquettes_label_fond <- carte_sous_prefectures + #Ma carte
+      #Couche des étiquetes avec fond
+      geom_sf_label(
+        data = sous_prefectures,
+        aes(
+          label=admin2Name
+        ),
+        alpha=0.8, 
+        fill= "#DCDCDC",#couleur de remplissage de fond 
+        label.r=unit(0, 'lines'), #Rayon radius
+        text.colour="red", #Couleur du texte
+        label.size=2, #taille des textes d'étiquettes
+        label.padding=unit(0.5, 'lines'), 
+        border.colour='#000000',
+        linewidth = 0.5,#Epaisseur
+        text.family="Arial"
+      )
+  )
+
 ```
+
 
 
 # Étiquettes des couches avec effets
@@ -296,7 +427,10 @@ Le tampon peut etre assimilé à un effet de luminaisance externe.
 Prenons la première image d'étiquette que nous avions produit.
 
 ```{r}
-
+#| echo: true
+#| fig-width: 297
+#| fig-height: 210
+#| fig-dpi: 300
 
 rayon=2#Rayon
 sigma=0#Rayon de floutage ou intensité de flou
@@ -321,7 +455,7 @@ couche_etiquette <- geom_sf_text(
 
 (
     #la couche de pokygone des sous prefectures
-    carte_effet_ombre_portee_carte +
+    carte_sous_prefectures +
     
     #couche de texte
     #La couche initiale deja comme reference (Dans la réalité une couche symbologie)
@@ -330,22 +464,22 @@ couche_etiquette <- geom_sf_text(
       id="id_couche"#Identifiant de la couche sur laquelle on va opérer l'ajout des effets
       
     ) +
-    
-    # Maintenant la couche de l'effet
-    with_blend(
-      with_outer_glow(
-        couche_etiquette,
-        sigma=sigma,
-        colour= couleur,
-        expand = rayon,
-        x_offset=0,
-        y_offset=0,
-        alpha=alpha
-      ),
-      bg_layer = "id_couche",#identifiant de la couce
-      blend_type = mode_fusion,
-      stack = TRUE
-    )
+      
+      # Maintenant la couche de l'effet
+      with_blend(
+        with_outer_glow(
+          couche_etiquette,
+          sigma=sigma,
+          colour= couleur,
+          expand = rayon,
+          x_offset=0,
+          y_offset=0,
+          alpha=alpha
+        ),
+        bg_layer = "id_couche",#identifiant de la couce
+        blend_type = mode_fusion,
+        stack = TRUE
+      )
   
   
 )

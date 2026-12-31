@@ -21,7 +21,7 @@ Le cartes professionnels nous demandent très souvent d'associer des éléments 
 
 - **Les textes** : textes à créer pour ajouter à une position précise de la carte globale ;
 
-- Une flèche nord : Dans ggplot2, par éléments map ;
+- **Une flèche nord** : Dans ggplot2, par éléments map ;
 
 - **Une échelle** : lié à un élément map ggplot crée ;
 
@@ -199,12 +199,19 @@ options_pages=list(
 Pour définir les propriétés d'une page (Ici, un A4 en paysage ) de on procède ainsi :
 
 ```{r}
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-height: 9
+#| fig-width: 16
+#| fig-dpi: 300
+#| fig-format: png
 #On avait choisi A4, et donc on fait recours à la liste au dessus pour prendre les informations valables
 (
   dimensions_page_carte <-  ggplot() +
   coord_equal(
-    xlim = c(0, options_pages[["a4"]]$max_taille),#longeur (plus grand)
-    ylim = c(0, options_pages[["a4"]]$min_taille)#Hauteur (plus petite),
+    xlim = c(0, 375),#longeur (plus grand)
+    ylim = c(0, 210)#Hauteur (plus petite),
   )
 )
 ```
@@ -216,9 +223,16 @@ La personnalisation du cadre de la carte fait référence à des éléments qui 
 S'inspirer de vignette("ggplot2-specs") pour les paramétrages
 
 ```{r}
+#| echo: true
+#| fig-height: 9
+#| fig-width: 16
+#| fig-dpi: 300
+#| fig-format: png
 #les propriétés générales de personnalisation du cadre d'une page
 (
   page_carte <- dimensions_page_carte +
+    
+    
     theme(
     #Axes
     axis.title = element_blank(),#Pas de titres
@@ -227,12 +241,13 @@ S'inspirer de vignette("ggplot2-specs") pour les paramétrages
     axis.ticks.y = element_blank(),#On supprime les ticks de Y
     #Plot
     # = element_rect(fill = "blue"),#,
-    plot.margin = margin(t = 0, r = 0, b = 0, l = 0),
+    plot.margin = margin(t = 2, r = 2, b = 2, l = 2),
     
+    #Options du cadre de la page de carte
     panel.background = element_rect(
-      fill = "#ffffff", 
-      colour = "#000000", 
-      linewidth = 2, 
+      fill = alpha("orange", 0.1), 
+      colour = "orange", #Couleur de contours de la carte
+      linewidth = 7, #Epaisseur des traits de contous
       linejoin = NULL, #"round", "mitre" or "bevel"
       linetype = "solid" #"solid", "dashed", "dotted", "dotdash", "longdash", "twodash"
       )
@@ -249,17 +264,93 @@ Nous allons ajouter nos objets ggplot du projet (crée dans la section précéde
 
 On va utiliser la fonction `annotation_custum()` pour pouvoir gérer le positionnement comme souhaité.
 
+Produisons la carte principale à ajouter :
 ```{r}
+#| message: false
+#| warning: false
+#| fig-height: 9
+#| fig-width: 16
+#| fig-dpi: 300
+#| fig-format: png
+
+couche_reference_Sp <- geom_sf(
+      data = sous_prefectures,
+      fill="orange",
+      alpha=0.6,
+      linewidth=0.8
+    )
+
+(
+  objet_carte_sous_prefecture <- ggplot() +
+    
+    #Debut couche des elements vectoriels
+    couche_reference_Sp+
+  
+    #1. Definition de la couche de référence
+    as_reference(
+      couche_reference_Sp,#couche de reference
+      id="couche_sous_prefectures"
+    ) +#Fin couche reference
+  
+    #2. Ajout de la couche d'ombre de portee (avec mode de fusion)
+    with_blend(#Debut fusion
+      #couche effet
+      with_shadow(
+        couche_reference_Sp,#appel de la couche de référence
+        sigma =sigma ,#Rayon de floutage
+        x_offset = distance*cos(angle*pi/180),
+        y_offset =distance*cos(angle*pi/180),
+        colour=alpha( "#000000", 1),#couleur de l'ombre de portée
+      ),#fincouche effet
+      bg_layer = "couche_sous_prefectures",
+      blend_type = liste_mode_fusion[["Produit"]],
+      stack="TRUE"
+    ) +#fin fusion
+  
+    #couche d'étiquettes
+    geom_sf_text(
+      data = st_centroid(sous_prefectures),
+      aes(
+        label = admin2Name,
+      ),
+      colour="#ffffff",
+      family = "Arial",
+      fontface = "bold",
+      alpha = 0.8,
+      size=5,
+      check_overlap = TRUE#Masque ceux qui se chevauchet
+    )
+
+)
+```
+
+
+
+
+
+
+
+```{r}
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-height: 9
+#| fig-width: 16
+#| fig-dpi: 300
+#| fig-format: png
+#| 
 # Pour les paramètres de notre configuration de la page en A4
-ymax=210
-xmax=297
+ymax=210 # (y va de 0 à 210)
+xmax=375 # (x va de 0 à 375)
 
 (
   ma_carte <- page_carte +
+    
+    #J'ajoute l'objet carte
     annotation_custom(
-      ggplotGrob(carte_effet_ombre_portee), #Important de transformer en ggplotGrob l'objet
-      xmin = 100 , xmax = 297,
-      ymin = 0,ymax = 210
+      ggplotGrob(objet_carte_sous_prefecture), #Important de transformer en ggplotGrob l'objet
+      xmin = -8 , xmax = 375,
+      ymin = -5,ymax = 210
     )
 )
 ```
@@ -267,25 +358,38 @@ xmax=297
 Vous allez certainement constater que l'objet carte ajouté n'a pas hérité du thème de notre composition. Pour gérer son thème, on va le faire sur l'objet lui même avant de l'ajouter.
 
 ```{r}
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-height: 9
+#| fig-width: 16
+#| fig-dpi: 300
+#| fig-format: png
+
 (
-  carte_effet_ombre_portee <- carte_effet_ombre_portee + 
+  objet_carte_sous_prefecture <- objet_carte_sous_prefecture + 
+    
+    #Gestion des elements graphiques non liées aux données
     theme(
       #Axes
       axis.title = element_blank(),#Pas de titres
       axis.text = element_blank(),# on supprime les etiquettes des axes
       axis.ticks.x = element_blank(),#On supprime les ticks de X
       axis.ticks.y = element_blank(),#On supprime les ticks de Y
-      #Plot
+      
+       #Plot
       # = element_rect(fill = "blue"),#,
       plot.margin = margin(t = 0, r = 0, b = 0, l = 0),
+      plot.background = NULL,
       
       panel.background = element_rect(
-        fill = "#ffffff", 
-        colour = "steelblue", 
+        fill = NULL, #Pas remplissage (transparent)
+        colour = NULL, #Pas de contours
         linewidth = 2, 
         linejoin = NULL, #"round", "mitre" or "bevel"
         linetype = "dashed" #"solid", "dashed", "dotted", "dotdash", "longdash", "twodash"
       )
+     
     )
 )
 ```
@@ -293,12 +397,22 @@ Vous allez certainement constater que l'objet carte ajouté n'a pas hérité du 
 Maintenant, on le rajoute à la carte avec notre code
 
 ```{r}
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-height: 9
+#| fig-width: 16
+#| fig-dpi: 300
+#| fig-format: png
+
+
 (
   ma_carte <- page_carte +
+    #objet carte
     annotation_custom(
-      ggplotGrob(carte_effet_ombre_portee), #Important de transformer en ggplotGrob l'objet
-      xmin = 100 , xmax = 297,
-      ymin = 0,ymax = 210
+      ggplotGrob(objet_carte_sous_prefecture), #Important de transformer en ggplotGrob l'objet
+      xmin = -8 , xmax = 375,
+      ymin = -5,ymax = 210
     )
 )
 ```

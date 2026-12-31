@@ -144,3 +144,40 @@ options_pages <- list(
     max_taille = 86.699
   )
 )
+
+
+
+# Liste des modes de fusion des couches
+liste_mode_fusion <- list(
+  # Standards
+  "Normal" = "over",
+  "Produit" = "multiply",
+  "Ecran" = "screen",
+  "Superposition" = "overlay",
+  "Assombrir" = "darken",
+  "Eclaircir" = "lighten",
+  "Densité de couleur -" = "color_dodge",
+  "Densité de couleur +" = "color_burn",
+  "Lumière crue" = "hard_light",
+  "Lumière tamisée" = "soft_light",
+  "Différence" = "difference",
+  "Exclusion" = "exclusion",
+
+  # basés sur le HSL
+  "Teinte" = "hue",
+  "Saturation" = "saturation",
+  "Couleur" = "color",
+  "luminosité" = "luminosity",
+
+  # modes avancées (moins courants)
+  "Au dessus" = "atop",
+  "Destination dans" = "dest_in",
+  "Destination hors" = "dest_out",
+  "Effacer" = "clear",
+  "Source" = "source",
+  "Dans" = "in",
+  "Hors" = "out",
+  "Ou exclusif" = "xor",
+  "Addition" = "add",
+  "Saturer" = "saturate"
+)
